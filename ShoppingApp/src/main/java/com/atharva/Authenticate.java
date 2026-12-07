@@ -52,7 +52,7 @@ public class Authenticate extends HttpServlet {
 		try {
 			Class.forName("com.mysql.cj.jdbc.Driver");
 			
-			connection=DriverManager.getConnection("jdbc:mysql://localhost/dac_aug","root","root");
+			connection=DriverManager.getConnection("jdbc:mysql://localhost/dac_aug","root","atharva");
 			psAuthenticate=connection.prepareStatement("select * from users where userName=? and password=?");
 			
 			String userName=request.getParameter("userName");
