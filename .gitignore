@@ -1,0 +1,11 @@
+.metadata/
+Servers/
+**/bin/
+**/build/
+**/target/
+**/.settings/
+**/.classpath
+**/.project
+*.class
+*.war
+*.jar
