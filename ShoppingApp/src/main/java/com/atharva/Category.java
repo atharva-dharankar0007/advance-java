@@ -1,7 +1,9 @@
 package com.atharva;
 
+import jakarta.servlet.ServletConfig;
+import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.annotation.WebServlet;
+
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -16,10 +18,43 @@ import java.sql.SQLException;
 /**
  * Servlet implementation class Category
  */
-@WebServlet("/Category")
+
 public class Category extends HttpServlet {
 	private static final long serialVersionUID = 1L;
-       
+    
+	Connection connection=null;
+	PreparedStatement psCategory=null;
+	
+	public void init(ServletConfig config) throws ServletException
+	{
+		super.init(config);
+		
+		try {
+			ServletContext application=getServletContext();
+			
+			connection=(Connection)application.getAttribute("globalConnection");
+			
+			psCategory=connection.prepareStatement("select * from category");
+		} catch (SQLException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+	}
+	
+	
+	public void destroy()
+	{
+		try {
+			
+			if(psCategory!=null)
+				psCategory.close();
+			if(connection!=null)
+				connection.close();
+		} catch (SQLException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+	}
     /**
      * @see HttpServlet#HttpServlet()
      */
@@ -33,15 +68,10 @@ public class Category extends HttpServlet {
 	 */
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
 		// TODO Auto-generated method stub
-		Connection connection=null;
-		PreparedStatement psCategory=null;
 		ResultSet result=null;
 		
 		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
 			
-			connection=DriverManager.getConnection("jdbc:mysql://localhost/dac_aug","root","atharva");
-			psCategory=connection.prepareStatement("select * from category");
 			result=psCategory.executeQuery();
 			
 			PrintWriter out=response.getWriter();
@@ -69,9 +99,6 @@ public class Category extends HttpServlet {
 			out.println("</table>");
 			out.println("</body>");
 			out.println("</html>");
-		} catch (ClassNotFoundException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
 		} catch (SQLException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
@@ -84,10 +111,6 @@ public class Category extends HttpServlet {
 			try {
 				if(result!=null)
 					result.close();
-				if(psCategory!=null)
-					psCategory.close();
-				if(connection!=null)
-					connection.close();
 			} catch (SQLException e) {
 				// TODO Auto-generated catch block
 				e.printStackTrace();
