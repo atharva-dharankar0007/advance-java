@@ -7,6 +7,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.sql.Connection;
@@ -15,6 +17,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
+import com.atharva.dao.UserDao;
+import com.atharva.dao.UserDaoImpl;
+
 /**
  * Servlet implementation class Authenticate
  */
@@ -22,50 +27,16 @@ import java.sql.SQLException;
 public class Authenticate extends HttpServlet {
 	private static final long serialVersionUID = 1L;
     
-	Connection connection=null;
-	PreparedStatement psAuthenticate=null;
+	UserDao userDao;
 	
 	public void init(ServletConfig config) throws ServletException {
 	    super.init(config);
-
-	    try {
-	        ServletContext application = getServletContext();
-
-	        String driver = application.getInitParameter("driverClass");
-	        String url = application.getInitParameter("url");
-	        String dbUser = application.getInitParameter("dbUser");
-	        String dbPassword = application.getInitParameter("dbPassword");
-
-	        Class.forName(driver);
-
-	        connection = DriverManager.getConnection(url, dbUser, dbPassword);
-
-	        // Store connection for other servlets
-	        application.setAttribute("globalConnection", connection);
-
-	        psAuthenticate = connection.prepareStatement(
-	            "select * from users where userName=? and password=?"
-	        );
-
-	    } catch (ClassNotFoundException | SQLException e) {
-	        throw new ServletException("Database initialization failed", e);
-	    }
+	    userDao= new UserDaoImpl(getServletContext());
+	  
 	}
 	
 	
-	public void destroy()
-	{
-		try {
-			
-			if(psAuthenticate!=null)
-				psAuthenticate.close();
-			if(connection!=null)
-				connection.close();
-		} catch (SQLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-	}
+	
     /**
      * @see HttpServlet#HttpServlet()
      */
@@ -95,9 +66,7 @@ public class Authenticate extends HttpServlet {
 				
 		ResultSet result=null;
 //		
-		try {
-			psAuthenticate.clearParameters();
-			
+		
 			String userName=request.getParameter("userName");
 			String password=request.getParameter("password");
 			
@@ -108,32 +77,19 @@ public class Authenticate extends HttpServlet {
 				out.println("Authentication Failed ");
 				return;
 			}
-			psAuthenticate.setString(1, userName);
-			psAuthenticate.setString(2, password);
 			
-			result=psAuthenticate.executeQuery();
-			
-			if(result.next())
+			if(userDao.validateUser(userName,password))
+			{
+				HttpSession session=request.getSession();
+				session.setAttribute("userName", userName);
+				
 				response.sendRedirect("Category");
-			else
-				out.println("Not Authenticated");
-		} catch (SQLException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		} catch (IOException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		finally
-		{
-			try {
-				if(result!=null)
-					result.close();
-			} catch (SQLException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
 			}
-	}
+			else
+			{
+				out.println("Authentication failed");
+			}
+			
 		
 	}
 

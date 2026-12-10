@@ -1,11 +1,14 @@
 package com.atharva;
 
 import jakarta.servlet.ServletConfig;
+import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.sql.Connection;
@@ -17,7 +20,7 @@ import java.sql.SQLException;
 /**
  * Servlet implementation class Products
  */
-
+@WebServlet("/Products")
 public class Products extends HttpServlet {
 	private static final long serialVersionUID = 1L;
     
@@ -29,13 +32,11 @@ public class Products extends HttpServlet {
 		super.init(config);
 		
 		try {
-			Class.forName("com.mysql.cj.jdbc.Driver");
 			
-			connection=DriverManager.getConnection("jdbc:mysql://localhost/dac_aug","root","atharva");
+			ServletContext application=getServletContext();
+			
+			connection=(Connection) application.getAttribute("globalConnection");
 			psProducts=connection.prepareStatement("select * from products where categoryId=?");
-		} catch (ClassNotFoundException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
 		} catch (SQLException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
@@ -70,6 +71,14 @@ public class Products extends HttpServlet {
 	protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
 		
 		ResultSet result=null;
+		HttpSession session=request.getSession(false);
+		
+		if(session == null ||
+				   session.getAttribute("userName") == null)
+				{
+				    response.sendRedirect("Login.html");
+				    return;
+				}
 		
 		try {
 			String temp=request.getParameter("categoryId");
